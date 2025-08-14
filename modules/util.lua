@@ -1,3 +1,6 @@
+--Empty table constant. We use this in locations where a read-only empty table would have been created and disposed of unnecessarily.
+local EMPTY_TABLE = {}
+
 --Prints a human readable version of the given table, showing 10 rows at a time.
 --It does not print subtables (i.e. it is not recursive).
 --writeFn is an optional function that will be used to print the table.
@@ -13,7 +16,7 @@ function printTable( tbl, writeFn )
         keyWidth = math.max( keyWidth, #tostring( k ) )
         valueWidth = math.max( valueWidth, #tostring( v ) )
     end
-    
+
     local count = 0
     for k,v in pairs( tbl ) do
         writeFn( column( tostring( k ), keyWidth ) )
@@ -44,8 +47,8 @@ local function copyTableRecursive( tbl, references )
             --If so, this is a shared table. Return the copy we've made before. Not only does this save work,
             --but it ensures that tables that were shared in the original will be shared in the copy.
             local reference = references[ v ]
-            if ref ~= nil then copy[ k ] = reference
-            else               copy[ k ] = copyTableRecursive( v, references )
+            if reference ~= nil then copy[ k ] = reference
+            else                     copy[ k ] = copyTableRecursive( v, references )
             end
         --Copy a normal key
         else
@@ -79,14 +82,14 @@ end
 --If str is greater than colWidth characters, characters are trimmed from the end of the string to make it long enough.
 function column( str, colWidth, fill )
     if fill == nil then fill = " " end
-    
+
     local len = #str
     if len > colWidth then
         str = string.substring( str, 1, colWidth )
     elseif len < colWidth then
         str = str..string.rep( fill, colWidth - len )
     end
-    
+
     return str
 end
 
@@ -124,7 +127,7 @@ end
 function join( t, separator )
     local c = #t
     if c == 0 then return "" end
-    
+
     if separator == nil then separator = "," end
 
     local str = tostring( t[1] )
@@ -134,18 +137,54 @@ function join( t, separator )
     return str
 end
 
---Test if "fn" causes the program to yield, and if so, for how long.
---Calls fn, providing any addtional arguments (...) given to the function to fn.
+--Performs a reverse find for a pattern in a string.
+--Works identically to string.find, except it returns the first match from the right of the string.
+--NOTE: Only characters BEFORE the given index are matched.
+--Example:
+--    --Returns nil, because our index is 8. "Jeff" starts at 5 and ends at 8.
+--    local f,l = util.rfind( "I'm Jeff", "Jeff", 8 )
+--    --Returns 5, 8.
+--    local f,l = util.rfind( "I'm Jeff", "Jeff", 9 )
+--By default, index defaults to the length of the string + 1.
+function rfind( str, pattern, index, literal )
+    if index == nil   then index = #str + 1 end
+    if literal == nil then literal = false end
+
+    --results[1] = first, results[2] = last
+    local results  = { string.find( str, pattern, 0, literal ) }
+    local results2 = EMPTY_TABLE
+    while results[1] ~= nil and results[2] < index do
+        results2 = results
+        results = { string.find( str, pattern, results[1] + 1, literal ) }
+    end
+    return unpack( results2 )
+end
+
+--Test if "fn" causes the program to yield.
+--Calls fn, passing any additional arguments (...) that were given.
 --If fn is not a function, or fn encounters an error when called, the error is propagated.
---Returns (true, time) if fn called coroutine.yield(), or (false, time) if it didn't.
+--Returns true if fn called coroutine.yield(), or false if it didn't.
 function yields( fn, ... )
     local c = coroutine.create( fn )
 
-    local t = os.clock()
     local success, err = coroutine.resume( c, ... )
-    t = os.clock() - t
-
     if not success then return error( err ) end
 
-    return coroutine.status( c ) ~= "dead", t
+    return coroutine.status( c ) ~= "dead"
+end
+
+--Measures how long "fn" takes to run.
+--Calls fn, passing any additional arguments (...) that were given.
+--If fn is not a function, or fn encounters an error when called, the error is propagated.
+--    If you want to know how long fn runs until it completes or encounters an error, then instead of doing this:
+--        local time = util.measure( fn, ... )
+--    Try this:
+--        local time = util.measure( pcall, fn, ... )
+--Returns (time, ...).
+--    time:    How long fn took to run, in seconds.
+--    ...:     Zero to many additional values returned by fn.
+function measure( fn, ... )
+    local t = os.clock()
+    local results = { fn( ... ) }
+    return os.clock() - t, unpack( results )
 end

@@ -5,7 +5,7 @@ local c = {}
 --Init the graphics. Creates a buffer the same size as the given terminal.
 function c:init( terminal )
     local w, h = terminal.getSize()
-    
+
     self.terminal = terminal
     self.b = new.buffer( w, h )
 end
@@ -37,6 +37,13 @@ function c:redraw()
     local size     = b:getSize()
     local w, h     = size.width, size.height
     local ch, fg, bg
+
+    --Save current terminal settings
+    local oldfg = terminal.getTextColor()
+    local oldbg = terminal.getBackgroundColor()
+    local oldx, oldy = terminal.getCursorPos()
+
+    --Draw pixels
     for y = 1, h do
         for x = 1, w do
             terminal.setCursorPos( x, y )
@@ -46,6 +53,11 @@ function c:redraw()
             terminal.write( ch )
         end
     end
+
+    --Restore terminal settings
+    terminal.setTextColor( oldfg )
+    terminal.setBackgroundColor( oldbg )
+    terminal.setCursorPos( oldx, oldy )
 end
 
 --Draws changes to the screen
@@ -53,6 +65,13 @@ function c:draw()
     local terminal = self.terminal
     local b = self.b
     local ch, fg, bg
+
+    --Save current terminal settings
+    local oldfg = terminal.getTextColor()
+    local oldbg = terminal.getBackgroundColor()
+    local oldx, oldy = terminal.getCursorPos()
+
+    --Draw updated pixels
     b:forEachUpdate( function( x, y )
         ch, fg, bg = b:get( x, y )
         terminal.setCursorPos( x + 1, y + 1 )
@@ -60,6 +79,12 @@ function c:draw()
         terminal.setBackgroundColor( bg )
         terminal.write( ch )
     end )
+
+    --Restore terminal settings
+    terminal.setTextColor( oldfg )
+    terminal.setBackgroundColor( oldbg )
+    terminal.setCursorPos( oldx, oldy )
+
     b:clearUpdates()
 end
 

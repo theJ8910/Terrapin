@@ -195,6 +195,11 @@ function c:getVisible()
     return self.visible
 end
 
+--Sets whether or not the panel is opaque
+function c:setOpaque( opaque )
+    self.opaque = opaque
+end
+
 --Returns whether or not the panel is opaque
 function c:isOpaque()
     return self.opaque
@@ -367,19 +372,21 @@ function c:drawAll( context )
 end
 
 --Default event handlers do nothing
-function c:onKeyDown( key, held )      end
-function c:onKeyUp( key, held )        end
-function c:onMouseDown( x, y, button ) end
-function c:onMouseUp( x, y, button )   end
-function c:onMouseDrag( x, y, button ) end
-function c:onMouseScroll( x, y, dir )  end
-function c:onFocus()                   end
-function c:onBlur()                    end
--- function c:onShow()                    end
--- function c:onHide()                    end
--- function c:onAdded()                   end
--- function c:onRemoved()                 end
+function c:onKeyDown( key, held, ctrl, alt, shift )      end
+function c:onKeyUp( key, held, ctrl, alt, shift )        end
+function c:onCharacterTyped( char, ctrl, alt, shift )    end
+function c:onPaste( text )                               end
+function c:onMouseDown( x, y, button, ctrl, alt, shift ) end
+function c:onMouseUp( x, y, button, ctrl, alt, shift )   end
+function c:onMouseDrag( x, y, button, ctrl, alt, shift ) end
+function c:onMouseScroll( x, y, dir, ctrl, alt, shift )  end
+function c:onFocus()                                     end
+function c:onBlur()                                      end
+-- function c:onShow()                                   end
+-- function c:onHide()                                   end
+-- function c:onAdded()                                  end
+-- function c:onRemoved()                                end
 --Default draw does nothing
-function c:draw( context )             end
+function c:draw( context )                               end
 
 class.register( "panel", c )

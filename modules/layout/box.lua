@@ -56,7 +56,7 @@ local function getOffsetsAndSizes( mins, maxs, available, reverse )
         local hugeSize    = math.floor( spaceToFill / huges )
         local size
         for i = 1, n do
-            if maxs[i] == math.huge then size = mins[ i ] + hugeSize
+            if maxs[i] == math.huge then size = mins[ i ] + hugeSize --TODO: If mins[1] = 0 and mins[2] = 10, component 2 winds up being larger than component 1; both should be the same size.
             else                         size = mins[ i ]
             end
 

@@ -12,8 +12,10 @@ function c:init( terminal )
 
     self.layoutHandler     = new.fillLayout()
     self.terminal          = terminal
-    self.mouseCapturePanel = nil
-    self.focusPanel        = nil
+    self.mouseCapturePanel = nil   --Current panel capturing mouse events
+    self.focusPanel        = nil   --Current panel with keyboard focus
+    self.heldKeys          = {}    --Table of keys currently being held by the user (keyed by scancode)
+    self.clipboard         = nil   --Custom clipboard we can copy/paste with (if this is nil, paste uses whatever's on the user's clipboard).
 
     self:onTerminalResized()
 end
@@ -30,6 +32,19 @@ function c:setParent( p )
 end
 function c:getParent()
     return nil
+end
+
+--Sets the root panel's terminal.
+function c:setTerminal( terminal )
+    local old = terminal
+    self.terminal = terminal
+
+    if old ~= terminal then self:onTerminalResized() end
+end
+
+--Returns the root panel's terminal.
+function c:getTerminal()
+    return self.terminal
 end
 
 --Sets the panel currently capturing mouse events.
@@ -60,6 +75,54 @@ function c:getFocusPanel()
     return self.focusPanel
 end
 
+--Sets whether or not the key with the given scancode is being held.
+function c:setKeyHeld( scancode, held )
+    self.heldKeys[ scancode ] = held and true or nil
+end
+
+--Returns true if the key with the given scancode is held, false otherwise.
+function c:getKeyHeld( scancode )
+    return self.heldKeys[ scancode ] == true
+end
+
+--Returns true if the user is holding the left or right CTRL key.
+function c:getCtrlHeld()
+    --29 = left CTRL, 157 = right CTRL
+    return self.heldKeys[ 29 ] == true or self.heldKeys[ 157 ] == true
+end
+
+--Returns true if the user is holding the left or right ALT key.
+function c:getAltHeld()
+    --56 = left ALT, 184 = right ALT
+    return self.heldKeys[ 56 ] == true or self.heldKeys[ 184 ] == true
+end
+
+--Returns true if the user is holding the left or right SHIFT key.
+function c:getShiftHeld()
+    --42 = left SHIFT, 54 = right SHIFT
+    return self.heldKeys[ 42 ] == true or self.heldKeys[ 54 ] == true
+end
+
+--Sets the contents of the clipboard to the given value.
+--clipboard can be nil.
+function c:setClipboard( clipboard )
+    self.clipboard = clipboard
+end
+
+--Returns the contents of the CC clipboard
+function c:getClipboard()
+    return self.clipboard
+end
+
+--Dispatches a paste event.
+--text is the data on the user's clipboard.
+--If we have data on the CC clipboard, pastes that instead.
+function c:dispatchPaste( text )
+    local clip = self.clipboard
+    if clip ~= nil then text = clip end
+    self:keyboardDispatch( "onPaste", text )
+end
+
 --Your program should call this when someone performs a mouse-related event at (x, y) on the terminal.
 --Returns true if a panel consumed the event, false otherwise.
 function c:mouseDispatch( event, x, y, ... )
@@ -78,7 +141,7 @@ function c:mouseDispatch( event, x, y, ... )
     if pnl == nil then return false end
 
     --If we pressed the mouse down on this panel, try to move focus to it.
-    if event == "onMouseDown" then self:setFocusPanel( pnl ) end
+    if event == "onMouseDown" then self:setFocusPanel( pnl:isFocusable() and pnl or nil ) end
 
     --Run the event
     return pnl:event( event, cX, cY, ... )

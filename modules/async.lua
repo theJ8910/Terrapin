@@ -29,7 +29,7 @@ function taskProc()
     while true do
         --Wait for an action to become available
         os.pullEvent( eventHaveTask )
-        while #pendingActions > 0 do
+        while #tasks > 0 do
             local task = table.remove( tasks, 1 )
 
             --pcall so we don't crash the program if something goes wrong...

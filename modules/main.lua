@@ -9,6 +9,9 @@ require( "mapPanel" )
 require( "math2.rect" )
 require( "log" )
 
+require( "ui.box" )
+require( "ui.textbox" )
+
 local g
 local m
 local rootPanel
@@ -36,32 +39,41 @@ function eventProc()
             timer.handle( arg1 )
         --number scancode, boolean is_held
         elseif event == "key" then
-            --Q exits the program (I'd make it escape, but that's the key ComputerCraft uses to leave its GUI)
-            if     arg1 == 16 then return
-            --TEMP: tilde opens a console we can output log messages to
-            elseif arg1 == 41 then
-                --NOTE: shell.openTab() blocks until the process you run yields for the first time,
-                --so we can be confident that log.set() has been called before running log.redirect().
-                shell.openTab( "console.lua" )
-                log.redirect()
+            rootPanel:setKeyHeld( arg1, true )
+            local handled = rootPanel:keyboardDispatch( "onKeyDown", arg1, arg2, rootPanel:getCtrlHeld(), rootPanel:getAltHeld(), rootPanel:getShiftHeld() )
+            if not handled then
+                --Q exits the program (I'd make it escape, but that's the key ComputerCraft uses to leave its GUI)
+                if     arg1 == 16 then return
+                --TEMP: tilde opens a console we can output log messages to
+                elseif arg1 == 41 then
+                    --NOTE: shell.openTab() blocks until the process you run yields for the first time,
+                    --so we can be confident that log.set() has been called before running log.redirect().
+                    shell.openTab( "console.lua" )
+                    log.redirect()
+                end
             end
-
-            rootPanel:keyboardDispatch( "onKeyDown", arg1, arg2 )
         --number scancode, boolean is_held
         elseif event == "key_up" then
-            rootPanel:keyboardDispatch( "onKeyUp", arg1, arg2 )
+            rootPanel:setKeyHeld( arg1, false )
+            rootPanel:keyboardDispatch( "onKeyUp", arg1, arg2, rootPanel:getCtrlHeld(), rootPanel:getAltHeld(), rootPanel:getShiftHeld() )
+        --string character
+        elseif event == "char" then
+            rootPanel:keyboardDispatch( "onCharacterTyped", arg1, rootPanel:getCtrlHeld(), rootPanel:getAltHeld(), rootPanel:getShiftHeld() )
+        --string text
+        elseif event == "paste" then
+            rootPanel:dispatchPaste( arg1 )
         --number button, number x, number y
         elseif event == "mouse_click" then
-            rootPanel:mouseDispatch( "onMouseDown", arg2 - 1, arg3 - 1, arg1 )
+            rootPanel:mouseDispatch( "onMouseDown", arg2 - 1, arg3 - 1, arg1, rootPanel:getCtrlHeld(), rootPanel:getAltHeld(), rootPanel:getShiftHeld() )
         --number button, number x, number y
         elseif event == "mouse_up" then
-            rootPanel:mouseDispatch( "onMouseUp", arg2 - 1, arg3 - 1, arg1 )
+            rootPanel:mouseDispatch( "onMouseUp", arg2 - 1, arg3 - 1, arg1, rootPanel:getCtrlHeld(), rootPanel:getAltHeld(), rootPanel:getShiftHeld() )
         --number button, number x, number y
         elseif event == "mouse_drag" then
-            rootPanel:mouseDispatch( "onMouseDrag", arg2 - 1, arg3 - 1, arg1 )
+            rootPanel:mouseDispatch( "onMouseDrag", arg2 - 1, arg3 - 1, arg1, rootPanel:getCtrlHeld(), rootPanel:getAltHeld(), rootPanel:getShiftHeld() )
         --number dir (-1=up,1=down), number x, number y
         elseif event == "mouse_scroll" then
-            rootPanel:mouseDispatch( "onMouseScroll", arg2 - 1, arg3 - 1, arg1 )
+            rootPanel:mouseDispatch( "onMouseScroll", arg2 - 1, arg3 - 1, arg1, rootPanel:getCtrlHeld(), rootPanel:getAltHeld(), rootPanel:getShiftHeld() )
         --string side
         elseif event == "peripheral" or event == "peripheral_detach" then
             device.update( arg1 )
@@ -111,10 +123,16 @@ function __init()
     g = new.graphics( term )
     rootPanel = new.rootPanel( term )
 
+    local box = new.box( 0 )
+    box:setParent( rootPanel )
+
+    tb = new.textbox()
+    tb:setParent( box )
+
     --Make map and map panel
     m = new.map()
     mp = new.mapPanel( m )
-    mp:setParent( rootPanel )
+    mp:setParent( box )
 end
 
 --Entry point for when we run the module
